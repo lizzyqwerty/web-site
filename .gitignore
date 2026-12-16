@@ -1,0 +1,7 @@
+.env*
+*.class
+*.log
+*.backup
+__pycache__/
+.idea/
+.vscode/

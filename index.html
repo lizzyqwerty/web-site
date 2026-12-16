@@ -1,0 +1,126 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Сверка • Налоговый учёт</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:#192945;font:15px/1.5 Arial,sans-serif}
+header,.row,nav,.metrics{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{background:#102541;color:white;padding:18px 5%;gap:30px}
+strong{font-size:23px;letter-spacing:-1px}strong:before{content:'✓';display:inline-block;text-align:center;width:34px;background:#58e1bd;color:#102541;border-radius:10px;margin-right:10px}
+button,input,select{font:inherit;border:1px solid #d5deea;background:white;color:inherit;padding:10px 14px;border-radius:9px}
+button{cursor:pointer;font-weight:600}button:hover{filter:brightness(.93)}nav{gap:4px}nav button,header button{background:transparent;color:#c5d3e7;border:0;font-size:14px;padding:10px}
+nav button:hover,.active{background:#284565;color:white}.push{margin-left:auto}
+main{width:90%;max-width:1450px;margin:38px auto}
+h1{font-size:32px;letter-spacing:-1px;margin:3px 0 20px}small,label,p{color:#60718b}small{font-size:13px}
+article,.box,dialog{background:white;border:1px solid #dfe6ee;border-radius:16px;padding:24px;box-shadow:0 4px 12px #16377205}
+.metrics{margin:0 0 22px;align-items:stretch}.metrics article{flex:1;min-width:175px}
+b{display:block;font-size:25px;margin-top:8px}article:first-child{background:#17375e;color:white}article:first-child small{color:#c6dbf4}
+.primary{background:#1360db;color:white;border-color:transparent}.box{padding:0;overflow:auto}
+.tools{padding:20px}table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:14px}
+th,td{text-align:left;padding:16px 13px;border-top:1px solid #ebeff5}th{background:#f7f9fc;color:#526781;cursor:pointer;font-size:13px}
+td:first-child,th:first-child{padding-left:22px}tr:hover{background:#f6fbff}td button{padding:5px 9px;margin:0 2px;color:#24559e}
+i{font-style:normal;padding:6px 10px;border-radius:16px;background:#e8f0ff;color:#1852ad;font-size:13px}
+.ok{background:#dff7ef;color:#08765b}.late,.danger{color:#bd3449;background:#fff0ee}
+dialog,.auth{width:min(440px,95vw);padding:30px;color:inherit}dialog::backdrop{background:#0b214570}
+label{display:block;margin:14px 0;font-size:14px}label input,label select{width:100%;display:block;color:#162946;margin-top:4px}
+.auth{margin:6vh auto}.auth button{width:100%;margin:5px 0}.note{background:#edf4ff;padding:14px;border-radius:9px}
+output{color:#b52438;display:block;margin:10px 0}.notice{padding:12px;background:#d6f7ee;color:#075e48;margin-bottom:12px;border-radius:10px}
+progress{width:100%;accent-color:#008e78;height:18px}footer{margin-top:20px;color:#647894;font-size:13px}
+@media(max-width:800px){header{gap:8px}main{margin:20px auto}.metrics article{padding:14px;min-width:140px}b{font-size:19px}input{max-width:100%}}
+</style>
+<body><header></header><main></main><dialog></dialog>
+<script>
+const $=q=>document.querySelector(q),main=$('main'),modal=$('dialog')
+const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const money=v=>Number(v).toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₽'
+const date=v=>v.split('-').reverse().join('.')
+const pages={charges:'Начисления',payments:'Платежи',firms:'Организации',stats:'Статистика',users:'Доступ',about:'Об авторе'}
+const labels={name:'Организация',code:'Код',tax:'Налог',period:'Период',due:'Срок',amount:'Сумма',paid:'Уплачено',balance:'Остаток',status:'Статус',receipt:'Документ',paid_on:'Дата',charge:'Начисление',firm:'Организация',login:'Логин',role:'Роль'}
+const fields={charges:['firm','tax','period','due','amount'],firms:['name','code'],payments:['charge','paid_on','amount','receipt'],users:['role']}
+const cols={charges:['name','tax','period','due','amount','paid','balance','status'],payments:['receipt','charge','paid_on','amount'],firms:['code','name'],users:['login','role']}
+let db,page='charges',sort='',dir=1
+async function api(op,data={}){
+ const r=await fetch('/api',{method:'POST',headers:{'X-Tax':'1'},body:new URLSearchParams({...data,op})})
+ if(!r.ok)throw Error(await r.text()||'Ошибка сервера')
+ return r.json()
+}
+const logo='<strong>Сверка</strong>'
+function auth(reg=false){
+ $('header').innerHTML=logo+' Налоговый учёт'
+ main.innerHTML=`<form class="auth box"><small>РАБОЧЕЕ ПРОСТРАНСТВО</small><h1>${reg?'Регистрация':'Вход в систему'}</h1>
+ <label>Логин<input name="login" required placeholder="Латинские буквы и цифры"></label>
+ <label>Пароль<input type="password" name="password" required minlength="8" placeholder="Минимум 8 символов"></label>
+ <output></output><button class="primary">${reg?'Создать аккаунт':'Войти'}</button>
+ <button type="button" onclick="auth(${!reg})">${reg?'Вернуться ко входу':'Регистрация'}</button>
+ <p class="note">${reg?'Новому пользователю назначается роль «Читатель».':'Учебные логины · admin / buh / guest<br>Общий пароль · Demo2026!'}</p></form>`
+ $('form').onsubmit=async e=>{
+  e.preventDefault()
+  try{db=await api(reg?'register':'login',Object.fromEntries(new FormData(e.target)));show('charges')}
+  catch(err){$('output').textContent=err.message}
+ }
+}
+function status(r){return !r.balance?'Оплачено':r.due<db.today?'Просрочено':r.paid?'Частично':'К уплате'}
+function caption(c){return c.name+' · '+c.tax+' · '+c.period}
+function value(r,k){
+ if(k==='charge')return caption(db.charges.find(c=>c.id===r.charge))
+ if(k==='status')return status(r)
+ return r[k]
+}
+function display(r,k){
+ let v=value(r,k)
+ if(['amount','balance','paid'].includes(k))return money(v)
+ if(['due','paid_on'].includes(k))return date(v)
+ if(k==='status')return `<i class="${!r.balance?'ok':v==='Просрочено'?'late':''}">${v}</i>`
+ return esc(v)
+}
+function rows(){
+ const keys=cols[page],q=$('#query').value.toLowerCase().trim(),f=$('#filter')?.value
+ let list=db[page].filter(r=>(!f||status(r)===f)&&keys.some(k=>(value(r,k)+' '+display(r,k).replace(/<[^>]*>/g,'')).toLowerCase().includes(q)))
+ if(sort)list.sort((a,b)=>dir*String(value(a,sort)).localeCompare(String(value(b,sort)),'ru',{numeric:true}))
+ if(['amount','paid','balance'].includes(sort))list.sort((a,b)=>dir*(a[sort]-b[sort]))
+ const write=db.me.role!=='Читатель'
+ $('table').innerHTML='<thead><tr>'+keys.map(k=>`<th onclick="order('${k}')">${labels[k]} ${sort===k?(dir===1?'↑':'↓'):'↕'}</th>`).join('')+(write?'<th>Действия</th>':'')+'</tr></thead><tbody>'+
+ list.map(r=>'<tr>'+keys.map(k=>'<td>'+display(r,k)+'</td>').join('')+(write?`<td>${page==='users'&&r.id===db.me.id?'Вы':`<button title="Изменить" onclick="edit(${r.id})">${page==='users'?'Изменить роль':'✎'}</button>`}${page==='users'?'':`<button title="Удалить" class="danger" onclick="edit(${r.id},true)">×</button>`}</td>`:'')+'</tr>').join('')+'</tbody>'
+ $('#total').textContent=list.length?'Показано '+list.length+' из '+db[page].length:'Ничего не найдено. Измените условия поиска.'
+}
+function order(k){dir=sort===k?-dir:1;sort=k;rows()}
+function cards(data){return '<div class="metrics">'+data.map(([a,b])=>`<article><small>${a}</small><b>${b}</b></article>`).join('')+'</div>'}
+function show(next,msg=''){
+ page=next;sort=''
+ for(let k of ['charges','firms','payments'])db[k]??=[]
+ $('header').innerHTML=logo+'<nav>'+Object.keys(pages).filter(k=>k!=='users'||db.users).map(k=>`<button class="${page===k?'active':''}" onclick="refresh('${k}')">${pages[k]}</button>`).join('')+`</nav><span class="push">${esc(db.me.login)} · ${db.me.role}</span><button onclick="logout()">Выйти</button>`
+ const sum=(k,l=db.charges)=>l.reduce((s,r)=>s+Math.round(r[k]*100),0)/100
+ main.innerHTML=`<small>НАЛОГОВЫЙ УЧЁТ　 /　 ${date(db.today)}</small><h1>${pages[page]}</h1>`+(msg?'<div class="notice">'+esc(msg)+'</div>':'')
+ if(page==='about')main.innerHTML+='<section class="box tools"><h2>Автор учебного проекта «Сверка»</h2><p>Курсовая работа по программированию</p>Современные технологии программирования · Тема № 2<p>Работа над проектом 14.12.2026 · Java и JDBC для обработки запросов, PostgreSQL для расчётов, JavaScript для интерфейса.</p>Контактные данные скрыты в публичной версии.</section>'
+ else if(page==='stats'){
+ main.innerHTML+=cards([['Пользователи',db.count],['Организации',db.firms.length],['Платежи',db.payments.length],['Просроченный остаток',money(sum('balance',db.charges.filter(r=>status(r)==='Просрочено')))]])+
+ '<section class="box tools"><h2>Погашение начислений</h2>'+db.firms.map(f=>{
+ let l=db.charges.filter(c=>c.firm===f.id),a=sum('amount',l),b=sum('paid',l)
+ return `<p>${esc(f.name)} · ${money(b)} из ${money(a)}</p><progress value="${b}" max="${a||1}"></progress>`
+ }).join('')+'</section>'
+ }else{
+ if(page==='charges')main.innerHTML+=cards([['Начислено',money(sum('amount'))],['Уплачено',money(sum('paid'))],['Остаток',money(sum('balance'))],['Просрочено записей',db.charges.filter(r=>status(r)==='Просрочено').length]])
+ main.innerHTML+=`<section class="box"><div class="tools row"><input type="search" id="query" placeholder="Поиск по таблице" oninput="rows()">
+ ${page==='charges'?'<select id="filter" onchange="rows()"><option value="">Все статусы</option><option>К уплате</option><option>Частично</option><option>Оплачено</option><option>Просрочено</option></select>':''}
+ <small id="total"></small>${page!=='users'&&db.me.role!=='Читатель'?'<button class="push primary" onclick="edit()">＋ Добавить</button>':''}</div><table></table></section>`
+ rows()
+ }
+ main.innerHTML+='<footer>Учебная база · Общие итоги по всему реестру · Сроки и суммы условные</footer>'
+}
+function edit(id=0,del=false){
+ let r=db[page].find(x=>x.id===id)||{}
+ const options={firm:db.firms.map(f=>[f.id,f.name]),charge:db.charges.map(c=>[c.id,caption(c)]),role:['Читатель','Бухгалтер','Администратор'].map(v=>[v,v])}
+ const attrs={code:'pattern="ORG-[0-9]{4}" placeholder="ORG-0005"',period:'pattern="[0-9]{4}-Q[1-4]" placeholder="2026-Q4"',amount:'type="number" step="0.01" min="0.01"',due:'type="date"',paid_on:'type="date"'}
+ modal.innerHTML=`<form><h2>${del?'Удалить запись?':id?'Изменение':'Новая запись'} · ${pages[page]}</h2>`+
+ (del?esc(r.receipt||r.name)+' '+esc(r.tax):fields[page].map(k=>'<label>'+labels[k]+(options[k]?`<select required name="${k}"><option value="">Выберите значение</option>${options[k].map(([v,t])=>`<option value="${v}" ${r[k]===v?'selected':''}>${esc(t)}</option>`).join('')}</select>`:`<input required name="${k}" ${attrs[k]||''} value="${esc(r[k])}">` )+'</label>').join(''))+
+ `<output></output><div class="row"><button class="${del?'danger':'primary'}">${del?'Удалить':'Сохранить'}</button><button type="button" onclick="modal.close()">Отмена</button></div></form>`
+ modal.showModal()
+ modal.querySelector('form').onsubmit=async e=>{
+ e.preventDefault()
+ try{await api(del?'delete':page==='users'?'role':'save',{table:page,id,...Object.fromEntries(new FormData(e.target))})
+ modal.close();await refresh(page,del?'Запись удалена':'Изменения сохранены')}
+ catch(err){$('output').textContent=err.message}
+ }
+}
+async function refresh(k,msg){try{db=await api('read');show(k,msg)}catch(e){auth();$('output').textContent=e.message}}
+async function logout(){await api('logout');auth()}
+api('read').then(data=>{db=data;show('charges')}).catch(()=>auth())
+</script></body></html>
