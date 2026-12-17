@@ -2,7 +2,15 @@ import java.sql.*;
 import java.nio.file.*;
 import java.awt.Desktop;
 import java.net.URI;
+/**
+ * Подготавливает локальную базу sverka_demo и запускает {@link Tax} в отдельном процессе Java. Вызывается из START.bat.
+ */
 public class Start {
+    /**
+     * Читает порт из PGPORT и пароль из DB_PASSWORD или консоли. При необходимости создаёт базу, передаёт настройки дочернему процессу и ожидает готовности страницы. Если поддерживается графический рабочий стол, открывает браузер.
+     * @param args аргументы не используются
+     * @throws Exception при ошибке соединения, создания базы или запуска процесса
+     */
     public static void main(String[] args) throws Exception {
         String base="jdbc:postgresql://127.0.0.1:"+System.getenv().getOrDefault("PGPORT","5432")+"/";
         String db="sverka_demo";

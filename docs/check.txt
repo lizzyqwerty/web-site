@@ -1,0 +1,33 @@
+OK read  403
+OK login  400
+OK login  200
+OK delete charges 403
+OK login  200
+OK role  403
+OK save firms 200
+OK read  200
+OK save firms 200
+OK save charges 200
+OK read  200
+OK save charges 409
+OK save charges 400
+OK save charges 200
+OK save payments 200
+OK read  200
+OK save payments 400
+OK read  200
+OK save payments 200
+OK read  200
+OK delete charges 409
+OK delete payments 200
+OK delete charges 200
+OK delete firms 200
+OK login  200
+OK role  403
+OK role  200
+OK read  200
+OK role  200
+OK logout  200
+OK read  403
+OK register  200
+OK balances 2.00 → 0.00, rollback, roles, registration

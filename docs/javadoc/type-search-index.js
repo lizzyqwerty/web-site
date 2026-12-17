@@ -1,0 +1,1 @@
+typeSearchIndex = [{"l":"All Classes and Interfaces","u":"allclasses-index.html"},{"p":"<Unnamed>","l":"Tax.Session"},{"p":"<Unnamed>","l":"Start"},{"p":"<Unnamed>","l":"Tax"}];updateSearchResults();
